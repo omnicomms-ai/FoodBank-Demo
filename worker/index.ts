@@ -4,7 +4,7 @@
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { LISTS, allRows, listRows, rankWeek, reasonsFor, ownerFor, recentOf, weekOf, usd, type RankInput } from "../shared/rank";
-import { computeKpis } from "../shared/kpis";
+import { HOT_SCORE, computeKpis } from "../shared/kpis";
 import { customListInputSchema, matches, type CustomList } from "../shared/custom-lists";
 import type { z } from "zod";
 import { loginSchema, newTouchSchema, planUpdateSchema, type Donor, type DonorDetail, type Overview, type RankedDonor, type Reason, type Touch } from "../shared/types";
@@ -93,6 +93,8 @@ function withSampleTouches(week: RankedDonor[], today: string): RankedDonor[] {
   return [{ ...week[0], recentTouches: samples.slice(0, 3), lastTouch: samples[0], sampleTouches: true }, ...week.slice(1)];
 }
 
+const HOT_LIST_ID = "hot";
+
 /** The rows of a list a person built: every donor meeting its conditions, with the best reason they have. */
 function customListRows(input: RankInput, rows: RankedDonor[], list: CustomList): RankedDonor[] {
   const byId = new Map(rows.map((r) => [r.donor.data.donor_id, r]));
@@ -124,7 +126,11 @@ app.get("/api/overview", async (c) => {
     weekOf: weekOf(input.today),
     source: source.label,
     week: withSampleTouches(week, input.today),
-    lists: LISTS.map((l) => ({ id: l.id, name: l.name, count: listRows(rows, l.kinds).length })),
+    // "Hot donors" is the same set the tile counts: every reason scoring at or above HOT_SCORE.
+    lists: [
+      { id: HOT_LIST_ID, name: "Hot donors", count: rows.filter((r) => r.reason.score >= HOT_SCORE).length },
+      ...LISTS.map((l) => ({ id: l.id, name: l.name, count: listRows(rows, l.kinds).length })),
+    ],
     customLists: custom.map((l) => ({ id: l.id, name: l.name, count: customListRows(input, rows, l).length, savedToOmniComms: l.savedToOmniComms })),
     // The strongest rows that did not make this week's cut, whatever kept them off it.
     standby: rows.filter((r) => !week.some((w) => w.donor.contactId === r.donor.contactId)).slice(0, 4),
@@ -138,6 +144,7 @@ app.get("/api/lists/:id", async (c) => {
   const id = c.req.param("id");
   const input = await load(source);
   const rows = allRows(input);
+  if (id === HOT_LIST_ID) return c.json({ id, name: "Hot donors", rows: rows.filter((r) => r.reason.score >= HOT_SCORE) });
   const list = LISTS.find((l) => l.id === id);
   if (list) return c.json({ id: list.id, name: list.name, rows: listRows(rows, list.kinds) });
   const custom = (await source.customLists()).find((l) => l.id === id);

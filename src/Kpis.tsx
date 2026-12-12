@@ -55,7 +55,9 @@ function Hot({ hot }: { hot: KpiData["hot"] }) {
   const max = Math.max(1, ...hot.byKind.map((k) => k.count));
   return (
     <article className={TILE}>
-      <h2 className={HEADING}>Hot donors</h2>
+      <h2 className={HEADING}>
+        <a className="underline underline-offset-2 hover:text-mcfb-red" href="#/list/hot">Hot donors</a>
+      </h2>
       <p className={NUMBER}>
         {hot.count}
         <span className={UNIT}> need a contact now</span>
