@@ -1,0 +1,19 @@
+{
+  // The food bank's own portal. It holds no donor data: every read and write goes to OmniCommsAI.
+  "name": "mcfb-donor-desk",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Weekday mornings at 7:00 Central: enrich this week's donors (worker/index.ts `scheduled`).
+  "triggers": { "crons": ["0 13 * * 1-5"] },
+  "vars": {
+    "OCAI_API_BASE": "https://api.omnicomms.ai/api/v1.0"
+  }
+  // Secrets (never committed): OCAI_API_KEY, OCAI_SIGNAL_SOURCE_KEY, PORTAL_PASSCODE.
+  // Local: .dev.vars. Deployed: `wrangler secret put <NAME>`.
+}

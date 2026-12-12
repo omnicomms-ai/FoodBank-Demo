@@ -1,0 +1,138 @@
+{
+  "$comment": "A blueprint describes how one organization's data is modeled in OmniCommsAI. scripts/setup.mjs applies any blueprint (safe to rerun); scripts/ingest.mjs loads the files it names. Copy this file to model another organization.",
+  "name": "Montgomery County Food Bank: donor stewardship",
+  "source": {
+    "name": "raisers_edge_export",
+    "displayName": "Raiser's Edge export",
+    "$comment": "The signal source every record arrives through. Today a person runs the export; the planned path is a scheduled, read-only pull from the Raiser's Edge API through this same source."
+  },
+  "contacts": {
+    "file": "data/p2_constituents.csv",
+    "idColumn": "constituent_id",
+    "nameColumn": "display_name",
+    "placeholderEmailDomain": "donors.invalid",
+    "consentSource": "existing_customer",
+    "leadSource": "csv",
+    "$comment": "The export carries no addresses, and the contact import needs one, so each donor gets <id>@donors.invalid. The .invalid domain can never receive mail."
+  },
+  "contactFields": [
+    { "key": "donor_id", "label": "Donor ID", "type": "text", "helpText": "The record ID in Raiser's Edge. Staff look the donor up there by this.", "showInList": true }
+  ],
+  "organizationContact": {
+    "name": "Montgomery County Food Bank",
+    "email": "organization@donors.invalid",
+    "$comment": "Records that belong to the organization and not to a donor (appeals) attach here."
+  },
+  "objects": [
+    {
+      "slug": "donor_record",
+      "name": "Donor record",
+      "icon": "id-card",
+      "description": "The donor's row from the Raiser's Edge query: who they are to the food bank and their giving summary. One per donor; each new export updates it.",
+      "file": "data/p2_constituents.csv",
+      "contactColumn": "constituent_id",
+      "eventType": "updated",
+      "fields": [
+        { "key": "donor_id", "label": "Donor ID", "type": "text", "required": true, "column": "constituent_id" },
+        { "key": "constituent_type", "label": "Type", "type": "text", "column": "constituent_type" },
+        { "key": "zip", "label": "ZIP", "type": "text", "column": "zip" },
+        { "key": "has_email", "label": "Email on file", "type": "text", "column": "has_email" },
+        { "key": "has_phone", "label": "Phone on file", "type": "text", "column": "has_phone" },
+        { "key": "do_not_solicit", "label": "Do not solicit", "type": "text", "column": "do_not_solicit" },
+        { "key": "assigned_to", "label": "Assigned to", "type": "text", "column": "assigned_to" },
+        { "key": "first_gift_date", "label": "First gift", "type": "text", "column": "first_gift_date" },
+        { "key": "first_gift_channel", "label": "First gift channel", "type": "text", "column": "first_gift_channel" },
+        { "key": "last_gift_date", "label": "Last gift", "type": "text", "column": "last_gift_date" },
+        { "key": "last_gift_amount", "label": "Last gift amount", "type": "number", "column": "last_gift_amount" },
+        { "key": "gift_count", "label": "Gifts since 2024", "type": "number", "column": "gift_count" },
+        { "key": "lifetime_giving", "label": "Giving since 2024", "type": "number", "column": "lifetime_giving_since_2024" },
+        { "key": "largest_gift", "label": "Largest gift", "type": "number", "column": "largest_gift" },
+        { "key": "gave_fy25", "label": "Gave FY25", "type": "text", "column": "gave_fy25" },
+        { "key": "gave_fy26", "label": "Gave FY26", "type": "text", "column": "gave_fy26" },
+        { "key": "gave_fy27", "label": "Gave FY27 so far", "type": "text", "column": "gave_fy27_so_far" },
+        { "key": "monthly_status", "label": "Monthly giving", "type": "text", "column": "monthly_status" },
+        { "key": "monthly_amount", "label": "Monthly amount", "type": "number", "column": "monthly_amount" },
+        { "key": "giving_society_fy26", "label": "Giving society FY26", "type": "text", "column": "giving_society_fy26" },
+        { "key": "volunteer_hours_12mo", "label": "Volunteer hours, 12 months", "type": "number", "column": "volunteer_hours_last_12_mo" },
+        { "key": "events_attended", "label": "Events attended", "type": "text", "column": "events_attended" }
+      ]
+    },
+    {
+      "slug": "gift",
+      "name": "Gift",
+      "icon": "gift",
+      "description": "One gift, as recorded in Raiser's Edge. A donor has many.",
+      "identifierField": "gift_id",
+      "file": "data/p2_gifts.csv",
+      "contactColumn": "constituent_id",
+      "eventType": "recorded",
+      "occurredAtColumn": "gift_date",
+      "fields": [
+        { "key": "gift_id", "label": "Gift ID", "type": "text", "required": true, "column": "gift_id" },
+        { "key": "donor_id", "label": "Donor ID", "type": "text", "required": true, "column": "constituent_id" },
+        { "key": "gift_date", "label": "Date", "type": "text", "column": "gift_date" },
+        { "key": "amount", "label": "Amount", "type": "number", "column": "amount" },
+        { "key": "payment_method", "label": "Payment method", "type": "text", "column": "payment_method" },
+        { "key": "appeal_code", "label": "Appeal", "type": "text", "column": "appeal_code" },
+        { "key": "fund", "label": "Fund", "type": "text", "column": "fund" },
+        { "key": "gift_type", "label": "Gift type", "type": "text", "column": "gift_type" },
+        { "key": "acknowledged", "label": "Thanked", "type": "text", "column": "acknowledged" },
+        { "key": "acknowledged_on", "label": "Thanked on", "type": "text", "column": "acknowledged_on" }
+      ]
+    },
+    {
+      "slug": "touch",
+      "name": "Touch",
+      "icon": "message-circle",
+      "description": "One staff contact with a donor: a card, call, meeting or tour. Imported from the contact log, and added to from the Donor Desk.",
+      "identifierField": "touch_id",
+      "file": "data/p2_contact_log.csv",
+      "contactColumn": "constituent_id",
+      "eventType": "logged",
+      "occurredAtColumn": "date",
+      "rowIdPrefix": "RE",
+      "fields": [
+        { "key": "touch_id", "label": "Touch ID", "type": "text", "required": true, "rowId": true },
+        { "key": "donor_id", "label": "Donor ID", "type": "text", "required": true, "column": "constituent_id" },
+        { "key": "date", "label": "Date", "type": "text", "column": "date" },
+        { "key": "staff_role", "label": "Staff role", "type": "text", "column": "staff_role" },
+        { "key": "contact_type", "label": "Type", "type": "text", "column": "contact_type" },
+        { "key": "outcome", "label": "Outcome", "type": "text", "column": "outcome" },
+        { "key": "note", "label": "Note", "type": "long_text" },
+        { "key": "logged_in", "label": "Logged in", "type": "text", "value": "Raiser's Edge" }
+      ]
+    },
+    {
+      "slug": "stewardship",
+      "name": "Stewardship plan",
+      "icon": "calendar-check",
+      "description": "What happens next with this donor: the next reach-out date, and the AI Teammate's draft and notes waiting for a person's OK. One per donor.",
+      "fields": [
+        { "key": "donor_id", "label": "Donor ID", "type": "text", "required": true },
+        { "key": "next_reach_out", "label": "Next reach-out", "type": "text" },
+        { "key": "draft_text", "label": "Draft message", "type": "long_text" },
+        { "key": "draft_status", "label": "Draft status", "type": "text" },
+        { "key": "draft_updated", "label": "Draft updated", "type": "text" },
+        { "key": "enrichment", "label": "Enrichment notes", "type": "long_text" },
+        { "key": "enriched_on", "label": "Enriched on", "type": "text" }
+      ]
+    },
+    {
+      "slug": "appeal",
+      "name": "Appeal",
+      "icon": "megaphone",
+      "description": "A fundraising appeal and the code printed on its reply slips. Belongs to the organization.",
+      "identifierField": "appeal_code",
+      "file": "data/p2_appeals.csv",
+      "attachTo": "organization",
+      "eventType": "created",
+      "fields": [
+        { "key": "appeal_code", "label": "Appeal code", "type": "text", "required": true, "column": "appeal_code" },
+        { "key": "appeal_name", "label": "Name", "type": "text", "column": "appeal_name" },
+        { "key": "channel", "label": "Channel", "type": "text", "column": "channel" },
+        { "key": "starts", "label": "Starts", "type": "text", "column": "starts" },
+        { "key": "fiscal_year", "label": "Fiscal year", "type": "text", "column": "fiscal_year" }
+      ]
+    }
+  ]
+}

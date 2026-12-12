@@ -1,0 +1,38 @@
+{
+  "name": "mcfb-donor-desk",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Donor Desk: who to reach this week and why, for the Montgomery County Food Bank development team. Built on OmniCommsAI.",
+  "scripts": {
+    "fixture": "node scripts/build-fixture.mjs",
+    "dev": "pnpm fixture && pnpm build:ui && wrangler dev",
+    "dev:ui": "vite",
+    "build:ui": "vite build",
+    "build": "pnpm fixture && vite build",
+    "deploy": "pnpm build && wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "ocai:setup": "node scripts/setup.mjs blueprint/mcfb.json",
+    "ocai:ingest": "node scripts/ingest.mjs blueprint/mcfb.json"
+  },
+  "dependencies": {
+    "hono": "^4.6.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-icons": "^5.7.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241127.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.8",
+    "wrangler": "^4.173.1"
+  }
+}
