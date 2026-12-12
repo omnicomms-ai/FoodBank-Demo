@@ -308,6 +308,32 @@ async function scheduled(_event: ScheduledController, env: Env): Promise<void> {
   console.log(`weekday enrichment: ${done} donor(s) updated`);
 }
 
+/**
+ * A person approves the draft. It is saved as approved on the donor's plan, and the outreach is
+ * logged as a touch so the donor's history and the list both show it. Nothing is sent from here.
+ */
+app.post("/api/donors/:id/draft/approve", async (c) => {
+  const source = c.get("source");
+  const body = await readBody(c.req.raw, planUpdateSchema);
+  if (!body.ok || !body.data.draft_text) return c.json({ error: "There is no draft to approve." }, 400);
+  const input = await load(source);
+  const donor = input.donors.find((d) => d.data.donor_id === c.req.param("id"));
+  if (!donor) return c.json({ error: "No donor with that ID." }, 404);
+  const id = donor.data.donor_id;
+  const reasons = reasonsFor(donor, { today: input.today, unthanked: input.unthanked.filter((g) => g.donor_id === id), touches: input.touches.filter((t) => t.donor_id === id) });
+  const action = reasons[0]?.action ?? "Card";
+  const type = action === "Call" ? "Phone call" : action === "Visit" ? "Meeting" : action === "Email" ? "Email" : "Thank-you card";
+  await source.savePlan(donor, { draft_text: body.data.draft_text, draft_status: "Approved", draft_updated: input.today });
+  const touch = newTouchRecord(donor, {
+    contact_type: type,
+    outcome: "Draft approved",
+    note: body.data.draft_text.replace(/\s+/g, " ").slice(0, 140),
+    staff_role: reasons[0] ? ownerFor(donor, reasons[0]) : "Donor Relations",
+  }, input.today);
+  await source.logTouch(donor, touch);
+  return c.json({ touch });
+});
+
 /** The stand-in draft when no AI Teammate answers. */
 function templateDraft(reason: Reason | undefined, lifetime?: number, gifts?: number): string {
   const thanks = `Your ${gifts ?? 0} gifts since 2024, ${usd(lifetime)} in all, have put food on tables across Montgomery County.`;

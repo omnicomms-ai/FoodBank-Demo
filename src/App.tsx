@@ -396,7 +396,7 @@ function DonorScreen({ donorId, onSignedOut }: { donorId: string; onSignedOut: (
 
       {stewardship?.draft_text && (
         <section className="draft-panel">
-          <Draft donorId={d.donor_id} text={stewardship.draft_text} status={stewardship.draft_status ?? ""} note={draftNote} onChanged={reload} />
+          <Draft donorId={d.donor_id} text={stewardship.draft_text} status={stewardship.draft_status ?? ""} note={draftNote} onChanged={reload} onApproved={() => setTab("touches")} />
         </section>
       )}
 
@@ -523,7 +523,7 @@ function Enrichment({ donorId, notes, on, onChanged }: { donorId: string; notes:
 }
 
 /** A message the AI Teammate drafted. Nothing is sent from here: a person reviews it and uses it. */
-function Draft({ donorId, text, status, note: startNote = "", onChanged }: { donorId: string; text: string; status: string; note?: string; onChanged: () => void }) {
+function Draft({ donorId, text, status, note: startNote = "", onChanged, onApproved }: { donorId: string; text: string; status: string; note?: string; onChanged: () => void; onApproved?: () => void }) {
   const [draft, setDraft] = useState(text);
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState(startNote);
@@ -547,11 +547,20 @@ function Draft({ donorId, text, status, note: startNote = "", onChanged }: { don
       {draft ? (
         <>
           <textarea value={draft} rows={8} aria-label="Draft message" onChange={(e) => setDraft(e.target.value)} />
-          <p className="quiet">{status === "Approved" ? "Approved by a person." : "Needs your review. Nothing is sent from here."} {note}</p>
+          <p className={status === "Approved" ? "saved-note" : "quiet"}>{status === "Approved" ? "Approved by a person." : "Needs your review. Nothing is sent from here."} {note}</p>
           <div className="actions">
             <button className="button primary" disabled={!!busy || (status === "Approved" && draft === text)}
-              onClick={async () => { setBusy("Saving"); await api.savePlan(donorId, { draft_text: draft, draft_status: "Approved" }); setBusy(""); onChanged(); }}>
-              Approve draft
+              onClick={async () => {
+                setBusy("Saving");
+                try {
+                  await api.approveDraft(donorId, draft);
+                  setNote("Saved. The approved draft is on this donor's record and logged as a touch.");
+                  onApproved?.();
+                } catch (err) { setNote(err instanceof Error ? err.message : "The draft was not saved."); }
+                setBusy("");
+                onChanged();
+              }}>
+              {busy === "Saving" ? "Saving" : status === "Approved" && draft === text ? "Approved" : "Approve draft"}
             </button>
             <button className="button" disabled={!!busy} onClick={write}>{busy === "Writing" ? "Writing" : "Write again"}</button>
           </div>

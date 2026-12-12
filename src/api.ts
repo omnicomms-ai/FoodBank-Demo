@@ -24,6 +24,7 @@ export const api = {
   savePlan: (id: string, plan: { next_reach_out?: string; draft_text?: string; draft_status?: string }) =>
     post(`/api/donors/${id}/plan`, plan),
   draft: (id: string) => post<{ text: string; writtenBy: string }>(`/api/donors/${id}/draft`),
+  approveDraft: (id: string, draft_text: string) => post(`/api/donors/${id}/draft/approve`, { draft_text }),
   enrich: (id: string) => post<{ enrichment: string; enriched_on: string }>(`/api/donors/${id}/enrich`),
   previewList: (conditions: Condition[]) => post<{ count: number }>("/api/custom-lists/preview", { conditions }),
   saveList: (input: CustomListInput) => post<{ id: string; savedToOmniComms: boolean }>("/api/custom-lists", input),

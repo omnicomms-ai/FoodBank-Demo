@@ -227,6 +227,7 @@ h1 .temp { font-size: 24px; margin-left: 12px; vertical-align: 0; }
 .who-history { margin: 6px 0 0; font-size: 13.5px; color: var(--color-ink-soft); display: grid; gap: 2px; }
 
 .draft-button { margin-top: 14px; }
+.saved-note { font-size: 13px; margin: 8px 0; font-weight: 600; color: var(--color-mcfb-green); }
 .draft-panel { background: var(--color-paper); border: 1px solid var(--color-rule); border-left: 4px solid var(--color-mcfb-red); border-radius: var(--radius-desk); padding: 16px 18px 18px; margin-top: 16px; }
 .draft-panel textarea { max-width: 78ch; }
 
