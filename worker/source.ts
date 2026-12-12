@@ -7,6 +7,7 @@ import {
   type Donor, type Gift, type NewTouch, type Stewardship, type Touch,
 } from "../shared/types";
 import { describe, normalize, type Condition, type CustomList, type CustomListInput } from "../shared/custom-lists";
+import { appealSchema, type Appeal } from "../shared/appeals";
 import fixture from "./fixture.json";
 
 export interface Env {
@@ -25,6 +26,7 @@ export interface Source {
   unthankedGifts(): Promise<Gift[]>;
   stewardship(): Promise<Stewardship[]>;
   giftsFor(donorId: string): Promise<Gift[]>;
+  appeals(): Promise<Appeal[]>;
   logTouch(donor: Donor, touch: Touch): Promise<void>;
   savePlan(donor: Donor, plan: Partial<Stewardship>): Promise<void>;
   /** Ask the workspace's AI Teammate to write something. Null when none is available. */
@@ -137,6 +139,10 @@ class OmniCommsSource implements Source {
     return cached(`gifts:${donorId}`, async () => (await this.records("gift", giftSchema, [`donor_id:eq:${donorId}`])).map((i) => i.data));
   }
 
+  appeals() {
+    return cached("appeals", async () => (await this.records("appeal", appealSchema)).map((i) => i.data));
+  }
+
   /** Writes go in the way the import does: as a signal, through the registered source. */
   private async signal(slug: string, type: string, contactId: string, key: string, data: object) {
     if (!this.env.OCAI_SIGNAL_SOURCE_KEY) throw new Error("OCAI_SIGNAL_SOURCE_KEY is not set. Run scripts/setup.mjs.");
@@ -230,7 +236,7 @@ class OmniCommsSource implements Source {
 
 // ── The sample files ─────────────────────────────────────────────────────────
 // Touches and plans added here live only as long as the Worker does.
-const sample = fixture as unknown as { donors: Donor[]; gifts: Gift[]; touches: Touch[] };
+const sample = fixture as unknown as { donors: Donor[]; gifts: Gift[]; touches: Touch[]; appeals?: Appeal[] };
 const addedTouches: Touch[] = [];
 const plans = new Map<string, Stewardship>();
 
@@ -241,6 +247,7 @@ class SampleSource implements Source {
   async unthankedGifts() { return sample.gifts.filter((g) => g.acknowledged === "no"); }
   async stewardship() { return [...plans.values()]; }
   async giftsFor(donorId: string) { return sample.gifts.filter((g) => g.donor_id === donorId); }
+  async appeals() { return sample.appeals ?? []; }
   async logTouch(_donor: Donor, touch: Touch) { addedTouches.push(touch); }
   async savePlan(donor: Donor, plan: Partial<Stewardship>) {
     const id = donor.data.donor_id;

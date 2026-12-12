@@ -160,6 +160,8 @@ export interface DonorDetail {
   touches: Touch[];
   stewardship: Stewardship | null;
   doNotSolicit: boolean;
+  /** Every appeal, so a gift's code can be shown by name and the donor's pattern read. */
+  appeals: import("./appeals").Appeal[];
   today: string;
   /** True when `touches` are made-up examples, shown so the layout can be judged. */
   sampleTouches?: boolean;

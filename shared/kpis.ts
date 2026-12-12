@@ -6,7 +6,7 @@ import type { RankedDonor, ReasonKind, Touch } from "./types";
 export const HOT_SCORE = 75;
 
 export const KIND_LABEL: Record<ReasonKind, string> = {
-  card_failed: "Card failed",
+  card_failed: "Monthly gift card declined",
   unthanked: "Thank-you owed",
   first_gift: "New donor",
   society_lapsed: "Society, not renewed",

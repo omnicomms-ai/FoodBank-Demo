@@ -19,6 +19,6 @@ const donors = records("donor_record").map((data) => ({
   data,
 }));
 
-const fixture = { donors, gifts: records("gift"), touches: records("touch") };
+const fixture = { donors, gifts: records("gift"), touches: records("touch"), appeals: records("appeal") };
 writeFileSync(join(ROOT, "worker/fixture.json"), JSON.stringify(fixture));
 console.log(`fixture: ${donors.length} donors, ${fixture.gifts.length} gifts, ${fixture.touches.length} touches`);

@@ -6,6 +6,7 @@ import { Avatar, CallButton, TouchForm, Why, kindLabel, touchLine } from "./part
 import { Kpis } from "./Kpis";
 import { ListBuilder } from "./ListBuilder";
 import { describe } from "../shared/custom-lists";
+import { appealInsights, appealLabel } from "../shared/appeals";
 import { isOrganization, lastReached, sampleProfile, scoreCard, suggestedNext, temperature } from "../shared/profile";
 import { Channels, LevelBadge, MoneyMark, Sample, ScoreCard, Temperature, TouchIcon } from "./Profile";
 
@@ -334,6 +335,7 @@ function DonorScreen({ donorId, onSignedOut }: { donorId: string; onSignedOut: (
   const card = scoreCard(donor, reasons, value.today, profile);
   const reached = lastReached(touches, value.today);
   const next = suggestedNext(donor, top, profile, stewardship?.next_reach_out);
+  const pattern = appealInsights(gifts, value.appeals, value.today);
   const heat = temperature({ donor, reason: top ?? { kind: "listed", text: "", score: 0, action: "Card", ask: false }, lastTouch: touches[0] }, value.today);
   const shownGifts = showAllGifts ? gifts : gifts.slice(0, 8);
 
@@ -394,6 +396,13 @@ function DonorScreen({ donorId, onSignedOut }: { donorId: string; onSignedOut: (
         </article>
       </section>
 
+      {pattern.length > 0 && (
+        <section className="pattern" aria-label="Where their gifts come from">
+          <h2>Where their gifts come from</h2>
+          <ul>{pattern.map((line) => <li key={line}>{line}</li>)}</ul>
+        </section>
+      )}
+
       {stewardship?.draft_text && (
         <section className="draft-panel">
           <Draft donorId={d.donor_id} text={stewardship.draft_text} status={stewardship.draft_status ?? ""} note={draftNote} onChanged={reload} onApproved={() => setTab("touches")} />
@@ -424,7 +433,10 @@ function DonorScreen({ donorId, onSignedOut }: { donorId: string; onSignedOut: (
                       <td>{shortDate(g.gift_date, true)}</td>
                       <td className="num">{g.amount ? usd(g.amount) : "In kind"}</td>
                       <td>{g.payment_method}</td>
-                      <td>{g.appeal_code}</td>
+                      <td>
+                        {appealLabel(g.appeal_code, value.appeals).name}
+                        <span className="appeal-via">{[appealLabel(g.appeal_code, value.appeals).channel, g.appeal_code].filter(Boolean).join(", ")}</span>
+                      </td>
                       <td>{g.acknowledged === "yes" ? shortDate(g.acknowledged_on) : <span className="owed">Not yet</span>}</td>
                     </tr>
                   ))}

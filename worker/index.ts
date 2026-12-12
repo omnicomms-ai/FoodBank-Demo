@@ -191,6 +191,7 @@ app.get("/api/donors/:id", async (c) => {
     touches,
     stewardship: input.stewardship.find((s) => s.donor_id === id) ?? null,
     doNotSolicit,
+    appeals: await source.appeals(),
     today: input.today,
     ...(sampleTouches ? { sampleTouches: true } : {}),
   };
