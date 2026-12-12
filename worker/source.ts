@@ -15,6 +15,7 @@ export interface Env {
   OCAI_API_KEY?: string;
   OCAI_SIGNAL_SOURCE_KEY?: string;
   PORTAL_PASSCODE?: string;
+  DATA_SOURCE?: string;
 }
 
 export interface Source {
@@ -250,8 +251,12 @@ class SampleSource implements Source {
   async saveCustomList(input: CustomListInput) { return keepInSession(input); }
 }
 
+/**
+ * Which data the portal reads. OmniCommsAI when a key is set; the sample files otherwise.
+ * Set DATA_SOURCE=sample to use the sample files even with a key (remove it to go back).
+ */
 export function sourceFor(env: Env): Source {
-  return env.OCAI_API_KEY ? new OmniCommsSource(env) : new SampleSource();
+  return env.OCAI_API_KEY && env.DATA_SOURCE !== "sample" ? new OmniCommsSource(env) : new SampleSource();
 }
 
 export function newTouchRecord(donor: Donor, input: NewTouch, today: string): Touch {
