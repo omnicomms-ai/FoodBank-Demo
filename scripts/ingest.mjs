@@ -56,7 +56,10 @@ const contactIdByDonor = new Map();
 if (!dryRun) {
   for (let round = 1; round <= 40 && contactIdByDonor.size < wanted.size; round++) {
     for (let page = 1; ; page++) {
-      const reply = await api(settings, "GET", "/crud/contact", { query: { page, limit: 100, "email[endswith]": `@${c.placeholderEmailDomain}` } });
+      const reply = await api(settings, "GET", "/crud/contact", {
+        // A fixed order, or pages overlap and skip: unsorted paging missed 9 of 907 contacts.
+        query: { page, limit: 100, "email[endswith]": `@${c.placeholderEmailDomain}`, sortField: "email", sortOrder: "asc" },
+      });
       const rows = listOf(reply, "data");
       for (const contact of rows) {
         const donorId = wanted.get(String(contact.email ?? "").toLowerCase());
